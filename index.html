@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nordic Energy — See Your Available Rate</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #06020F;
+      --bg2: #0A0418;
+      --mint: #00E5B4;
+      --violet: #A855F7;
+      --pink: #FF50B4;
+      --white: #F8F8FF;
+      --muted: rgba(248, 248, 255, 0.45);
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --nav-bg: rgba(6, 2, 15, 0.85);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg);
+      color: var(--white);
+      font-size: 1rem;
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ─── ANIMATIONS ─────────────────────────────────────────── */
+    @keyframes drift {
+      0%   { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(30px, -40px) scale(1.06); }
+    }
+    @keyframes iridescent {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.5; transform: scale(1.4); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+    /* ─── IRIDESCENT TEXT ────────────────────────────────────── */
+    .iridescent {
+      background: linear-gradient(135deg, #00E5B4 0%, #A855F7 40%, #FF50B4 80%, #00E5B4 100%);
+      background-size: 200% 200%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: iridescent 4s ease infinite;
+      display: inline;
+    }
+
+    /* ─── NAV ────────────────────────────────────────────────── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      background: rgba(6, 2, 15, 0.72);
+      backdrop-filter: blur(32px) saturate(180%);
+      -webkit-backdrop-filter: blur(32px) saturate(180%);
+    }
+    nav::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, rgba(138,43,226,0.0) 0%, rgba(0,229,180,0.9) 35%, rgba(255,80,180,0.7) 65%, rgba(138,43,226,0.0) 100%);
+      background-size: 200% 100%;
+      animation: shimmer 5s linear infinite;
+    }
+    @keyframes shimmer { 0%{background-position:100% 0%} 100%{background-position:-100% 0%} }
+    .nav-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 2.5rem;
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--white);
+      text-decoration: none;
+    }
+    .logo-mark {
+      width: 30px; height: 30px;
+      background: linear-gradient(135deg, rgba(0,229,180,0.12), rgba(138,43,226,0.12));
+      border: 1px solid rgba(0,229,180,0.35);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 12px rgba(0,229,180,0.15);
+    }
+    .logo span { color: var(--mint); }
+    .nav-cta {
+      background: transparent;
+      color: var(--mint);
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 0.6rem 1.5rem;
+      border-radius: 8px;
+      text-decoration: none;
+      border: 1px solid rgba(0,229,180,0.4);
+      cursor: pointer;
+      letter-spacing: 0.02em;
+      transition: background 0.2s, box-shadow 0.2s, transform 0.15s;
+    }
+    .nav-cta:hover {
+      background: rgba(0,229,180,0.08);
+      box-shadow: 0 0 22px rgba(0,229,180,0.25);
+      transform: translateY(-1px);
+    }
+    @media (max-width: 768px) { .nav-inner { padding: 0 1.25rem; } }
+
+    /* ─── AURORA BLOBS ───────────────────────────────────────── */
+    .aurora-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      animation: drift 12s ease-in-out alternate infinite;
+    }
+    .blob-1 {
+      width: 750px; height: 650px;
+      top: -150px; right: -100px;
+      background: radial-gradient(circle, rgba(138,43,226,0.5) 0%, transparent 65%);
+      animation-delay: 0s;
+      animation-duration: 14s;
+    }
+    .blob-2 {
+      width: 600px; height: 600px;
+      bottom: -150px; left: -50px;
+      background: radial-gradient(circle, rgba(0,210,150,0.35) 0%, transparent 65%);
+      animation-delay: -5s;
+      animation-duration: 16s;
+    }
+    .blob-3 {
+      width: 500px; height: 500px;
+      top: 20%; left: 25%;
+      background: radial-gradient(circle, rgba(255,80,180,0.28) 0%, transparent 60%);
+      animation-delay: -9s;
+      animation-duration: 20s;
+    }
+
+    /* ─── GRAIN OVERLAY ──────────────────────────────────────── */
+    .grain {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.025;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 128px 128px;
+    }
+
+    /* ─── HERO ───────────────────────────────────────────────── */
+    #hero {
+      position: relative;
+      min-height: 100vh;
+      padding: 140px 2rem 100px;
+      display: flex;
+      align-items: center;
+    }
+    .hero-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Hero text */
+    .hero-text { animation: fadeUp 0.6s ease both; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(0, 229, 180, 0.1);
+      border: 1px solid rgba(0, 229, 180, 0.3);
+      color: var(--mint);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 0.4rem 0.9rem;
+      border-radius: 100px;
+      margin-bottom: 1.75rem;
+    }
+    .badge-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--mint);
+      animation: pulse-dot 2s ease infinite;
+    }
+    .hero-h1 {
+      font-size: clamp(2.8rem, 5vw, 4.5rem);
+      font-weight: 800;
+      line-height: 1.04;
+      letter-spacing: -0.04em;
+      color: var(--white);
+      margin-bottom: 1.5rem;
+    }
+    .hero-sub {
+      font-size: 1.05rem;
+      color: var(--muted);
+      line-height: 1.7;
+      margin-bottom: 2rem;
+      max-width: 480px;
+    }
+    .hero-bullets {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 2.5rem;
+    }
+    .hero-bullets li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      font-size: 0.95rem;
+      color: rgba(248,248,255,0.8);
+    }
+    .check-circle {
+      flex-shrink: 0;
+      width: 22px; height: 22px;
+      margin-top: 1px;
+    }
+    .hero-ctas {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      animation: fadeUp 0.6s 0.2s ease both;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--mint);
+      color: var(--bg);
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 0.85rem 1.8rem;
+      border-radius: 8px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: filter 0.2s ease, transform 0.2s ease;
+    }
+    .btn-primary:hover { filter: brightness(1.12); transform: translateY(-2px); }
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      background: transparent;
+      color: var(--mint);
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 0.85rem 1.8rem;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 229, 180, 0.35);
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .btn-outline:hover { background: rgba(0,229,180,0.1); transform: translateY(-2px); }
+
+    /* Glass form card */
+    .form-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(48px) saturate(180%);
+      -webkit-backdrop-filter: blur(48px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-top: 1px solid rgba(168, 85, 247, 0.4);
+      border-radius: 24px;
+      box-shadow: 0 40px 100px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+      padding: 2.5rem 2rem;
+      animation: fadeUp 0.6s 0.15s ease both;
+    }
+    .form-card-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: 0.3rem;
+    }
+    .form-card-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 1.75rem;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem 1rem;
+    }
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .form-field input,
+    .form-field select {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(255,255,255,0.15);
+      color: var(--white);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.95rem;
+      padding: 0.6rem 0;
+      outline: none;
+      transition: border-color 0.2s ease;
+      width: 100%;
+    }
+    .form-field input::placeholder { color: rgba(248,248,255,0.25); }
+    .form-field input:focus,
+    .form-field select:focus { border-bottom-color: var(--mint); }
+    .form-field select {
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+    }
+    .form-field select option {
+      background: #1a0a2e;
+      color: var(--white);
+    }
+    .form-submit {
+      margin-top: 1.5rem;
+      width: 100%;
+      background: var(--mint);
+      color: var(--bg);
+      font-family: 'Inter', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 1rem;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      transition: filter 0.2s ease, transform 0.2s ease;
+    }
+    .form-submit:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .tcpa {
+      margin-top: 1rem;
+      font-size: 0.68rem;
+      color: rgba(248,248,255,0.3);
+      line-height: 1.55;
+    }
+    .tcpa a { color: var(--mint); text-decoration: none; }
+    .tcpa a:hover { text-decoration: underline; }
+    .trust-pills {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .trust-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: rgba(248,248,255,0.5);
+    }
+    .trust-pill svg { flex-shrink: 0; }
+
+    /* ─── STATES STRIP ───────────────────────────────────────── */
+    .states-strip {
+      position: relative;
+      z-index: 2;
+      background: rgba(138, 43, 226, 0.15);
+      border-top: 1px solid rgba(138,43,226,0.3);
+      border-bottom: 1px solid rgba(138,43,226,0.3);
+      padding: 1.25rem 2rem;
+    }
+    .states-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .states-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--mint);
+      white-space: nowrap;
+    }
+    .states-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .state-pill {
+      background: rgba(0,229,180,0.1);
+      border: 1px solid rgba(0,229,180,0.3);
+      color: var(--mint);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.3rem 0.8rem;
+      border-radius: 100px;
+    }
+
+    /* ─── SECTION LABEL ──────────────────────────────────────── */
+    .section-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--mint);
+      margin-bottom: 1rem;
+    }
+
+    /* ─── WHY NORDIC ─────────────────────────────────────────── */
+    #why {
+      position: relative;
+      background: var(--bg);
+      padding: 100px 2rem;
+      overflow: hidden;
+    }
+    #why .aurora-layer .blob-1 {
+      opacity: 0.4;
+      top: auto;
+      bottom: -200px;
+      right: -200px;
+    }
+    .why-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+      align-items: start;
+      position: relative;
+      z-index: 2;
+    }
+    .why-h2 {
+      font-size: clamp(2rem, 3.5vw, 3rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      color: var(--white);
+      margin-bottom: 1.5rem;
+    }
+    .why-body {
+      font-size: 1rem;
+      color: var(--muted);
+      line-height: 1.75;
+      margin-bottom: 1.5rem;
+    }
+    .disclaimer {
+      background: rgba(255,255,255,0.04);
+      border-left: 3px solid rgba(0,229,180,0.5);
+      padding: 1rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.78rem;
+      color: rgba(248,248,255,0.35);
+      line-height: 1.6;
+      margin-bottom: 2rem;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+    .stat-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 1.5rem 1.25rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card:nth-child(odd)  { border-top: 2px solid rgba(138,85,247,0.5); }
+    .stat-card:nth-child(even) { border-top: 2px solid rgba(0,229,180,0.5); }
+    .stat-number {
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      margin-bottom: 0.4rem;
+      background: linear-gradient(135deg, #00E5B4 0%, #A855F7 40%, #FF50B4 80%, #00E5B4 100%);
+      background-size: 200% 200%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: iridescent 4s ease infinite;
+    }
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* ─── ADVANTAGES ─────────────────────────────────────────── */
+    #advantages {
+      position: relative;
+      background: var(--bg2);
+      padding: 100px 2rem;
+      overflow: hidden;
+    }
+    .advantages-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
+    }
+    .advantages-header {
+      text-align: center;
+      margin-bottom: 4rem;
+    }
+    .advantages-h2 {
+      font-size: clamp(2rem, 3.5vw, 3rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      color: var(--white);
+    }
+    .advantages-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+    .adv-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 1.75rem 1.5rem;
+      transition: border-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .adv-card:hover {
+      border-color: rgba(168,85,247,0.5);
+      transform: translateY(-4px);
+      box-shadow: 0 20px 60px rgba(138,43,226,0.2);
+    }
+    .adv-icon {
+      width: 48px; height: 48px;
+      background: rgba(0,229,180,0.08);
+      border: 1px solid rgba(0,229,180,0.2);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.25rem;
+    }
+    .adv-card:nth-child(even) .adv-icon {
+      background: rgba(168,85,247,0.08);
+      border-color: rgba(168,85,247,0.2);
+    }
+    .adv-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: 0.6rem;
+    }
+    .adv-body {
+      font-size: 0.875rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* ─── MOBILE FORM SECTION ─────────────────────────────────── */
+    .mobile-form-section { display: none; background: #06020F; padding: 3rem 5% 4rem; }
+    @media (max-width: 768px) { .mobile-form-section { display: block; } }
+
+    /* ─── BOTTOM CTA ─────────────────────────────────────────── */
+    #cta-bottom {
+      position: relative;
+      background: var(--bg);
+      border-top: 1px solid rgba(168,85,247,0.2);
+      padding: 100px 2rem;
+      overflow: hidden;
+      text-align: center;
+    }
+    #cta-bottom .aurora-layer .blob-1 {
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      right: auto;
+    }
+    .cta-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
+    }
+    .cta-h2 {
+      font-size: clamp(2rem, 3.5vw, 3rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      color: var(--white);
+      margin-bottom: 1.25rem;
+    }
+    .cta-body {
+      font-size: 1rem;
+      color: var(--muted);
+      margin-bottom: 2rem;
+    }
+
+    /* ─── FOOTER ─────────────────────────────────────────────── */
+    footer {
+      background: var(--bg);
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding: 3rem 2rem 2.5rem;
+    }
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .footer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .footer-tagline {
+      font-size: 0.78rem;
+      color: rgba(248,248,255,0.3);
+      margin-top: 0.25rem;
+    }
+    .footer-links {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .footer-links a {
+      font-size: 0.82rem;
+      color: rgba(248,248,255,0.35);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .footer-links a:hover { color: var(--mint); }
+    .footer-legal {
+      font-size: 0.7rem;
+      color: rgba(248,248,255,0.2);
+      line-height: 1.65;
+      padding-top: 1.5rem;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+    .footer-legal a { color: rgba(248,248,255,0.3); text-decoration: none; }
+    .footer-legal a:hover { color: var(--mint); }
+    .footer-bottom {
+      margin-top: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.72rem;
+      color: rgba(248,248,255,0.2);
+    }
+
+    /* ─── RESPONSIVE ─────────────────────────────────────────── */
+    @media (max-width: 768px) {
+      .hero-inner {
+        grid-template-columns: 1fr;
+        gap: 3rem;
+      }
+      /* Text first on mobile, form hidden */
+      .hero-text { order: 1; }
+      .form-card { display: none; }
+
+      .why-inner {
+        grid-template-columns: 1fr;
+        gap: 3rem;
+      }
+      .advantages-grid {
+        grid-template-columns: 1fr;
+      }
+      .stats-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .form-field.full { grid-column: 1; }
+      .nav-inner { padding: 0 1.25rem; }
+      #hero { padding: 120px 1.25rem 80px; }
+      #why, #advantages, #cta-bottom { padding: 70px 1.25rem; }
+      .hero-h1 { font-size: 2.6rem; }
+      .footer-top { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════
+     NAV
+══════════════════════════════════════════════════════════ -->
+<nav>
+  <div class="nav-inner">
+    <a href="#hero" class="logo">
+      <div class="logo-mark">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00E5B4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+      </div>
+      Nordic <span>Energy</span>
+    </a>
+    <a href="#hero" class="nav-cta" style="color:#ffffff;">View Rates</a>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════════
+     HERO
+══════════════════════════════════════════════════════════ -->
+<section id="hero">
+  <!-- Aurora blobs -->
+  <div class="aurora-layer">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+    <div class="grain"></div>
+  </div>
+
+  <div class="hero-inner">
+    <!-- Text column -->
+    <div class="hero-text">
+      <div class="badge">
+        <span class="badge-dot"></span>
+        Serving 10 Deregulated States
+      </div>
+
+      <h1 class="hero-h1">
+        Your Energy. <em class="iridescent">Your Choice.</em>
+      </h1>
+
+      <p class="hero-sub">
+        Nordic Energy provides residential and commercial supply plans across 10 states. Enter your zip code to view plans available in your utility area.
+      </p>
+
+      <ul class="hero-bullets">
+        <li>
+          <svg class="check-circle" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="11" cy="11" r="10.5" stroke="#00E5B4" stroke-opacity="0.3"/>
+            <circle cx="11" cy="11" r="10.5" fill="rgba(0,229,180,0.08)"/>
+            <path d="M7 11l3 3 5-5" stroke="#00E5B4" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Direct energy supply from Nordic Energy
+        </li>
+        <li>
+          <svg class="check-circle" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="11" cy="11" r="10.5" stroke="#00E5B4" stroke-opacity="0.3"/>
+            <circle cx="11" cy="11" r="10.5" fill="rgba(0,229,180,0.08)"/>
+            <path d="M7 11l3 3 5-5" stroke="#00E5B4" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          No service interruptions during the switch
+        </li>
+        <li>
+          <svg class="check-circle" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="11" cy="11" r="10.5" stroke="#00E5B4" stroke-opacity="0.3"/>
+            <circle cx="11" cy="11" r="10.5" fill="rgba(0,229,180,0.08)"/>
+            <path d="M7 11l3 3 5-5" stroke="#00E5B4" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Dedicated Energy Specialists available by phone
+        </li>
+        <li>
+          <svg class="check-circle" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="11" cy="11" r="10.5" stroke="#00E5B4" stroke-opacity="0.3"/>
+            <circle cx="11" cy="11" r="10.5" fill="rgba(0,229,180,0.08)"/>
+            <path d="M7 11l3 3 5-5" stroke="#00E5B4" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Nordic Reward Points included with every plan
+        </li>
+      </ul>
+
+      <div class="hero-ctas">
+        <a href="#hero" class="btn-primary">View Current Rates</a>
+        <a href="#why" class="btn-outline">Why Nordic</a>
+      </div>
+    </div>
+
+    <!-- Form card -->
+    <div class="form-card">
+      <p class="form-card-title">View Current Supply Options</p>
+      <p class="form-card-sub">Takes under 2 minutes. No obligation to enroll.</p>
+
+      <form action="#" method="post" novalidate>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="first-name">First Name</label>
+            <input type="text" id="first-name" name="first_name" placeholder="Jane" autocomplete="given-name" required />
+          </div>
+          <div class="form-field">
+            <label for="last-name">Last Name</label>
+            <input type="text" id="last-name" name="last_name" placeholder="Doe" autocomplete="family-name" required />
+          </div>
+          <div class="form-field full">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" placeholder="jane@email.com" autocomplete="email" required />
+          </div>
+          <div class="form-field full">
+            <label for="phone">Phone</label>
+            <input type="tel" id="phone" name="phone" placeholder="(555) 000-0000" autocomplete="tel" required />
+          </div>
+          <div class="form-field">
+            <label for="zip">Zip Code</label>
+            <input type="text" id="zip" name="zip" placeholder="00000" autocomplete="postal-code" maxlength="5" required />
+          </div>
+          <div class="form-field">
+            <label for="service-type">Service Type</label>
+            <select id="service-type" name="service_type" autocomplete="off" required>
+              <option value="" disabled selected>Select…</option>
+              <option value="residential-electric">Residential Electric</option>
+              <option value="residential-gas">Residential Gas</option>
+              <option value="residential-both">Residential Both</option>
+              <option value="commercial-electric">Commercial Electric</option>
+              <option value="commercial-gas">Commercial Gas</option>
+              <option value="commercial-both">Commercial Both</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="form-submit">View Available Plans →</button>
+        <p style="font-size:0.58rem;color:rgba(255,255,255,0.32);line-height:1.5;margin-top:0.5rem;text-align:center;">Nordic Energy does not guarantee savings. A direct comparison with your current utility rate is required to determine whether switching is beneficial for you.</p>
+
+        <p class="tcpa">
+          By submitting this form, you agree to be contacted by Nordic Energy and its authorized partners via phone, SMS, or email, including automated messages and prerecorded calls, even if your number is on the Do Not Call Registry. Consent is not a condition of purchase. Message and data rates may apply. View our <a href="#">Privacy Policy</a>, <a href="#">Terms &amp; Conditions</a>, and <a href="#">TCPA Policy</a>.
+        </p>
+
+        <div class="trust-pills">
+          <span class="trust-pill">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1L8.5 4.5H12L9.5 7L10.5 11L6.5 8.5L2.5 11L3.5 7L1 4.5H4.5L6.5 1Z" stroke="#00E5B4" stroke-width="1.2" stroke-linejoin="round"/></svg>
+            Secure
+          </span>
+          <span class="trust-pill">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1.5L11 3v4c0 2.5-2 4.5-4.5 5C4 11.5 2 9.5 2 7V3l4.5-1.5Z" stroke="#00E5B4" stroke-width="1.2" stroke-linejoin="round"/></svg>
+            No Obligation
+          </span>
+          <span class="trust-pill">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1.5 6.5h10M9.5 4l2.5 2.5L9.5 9" stroke="#00E5B4" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            View Rates
+          </span>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     STATES STRIP
+══════════════════════════════════════════════════════════ -->
+<div class="states-strip">
+  <div class="states-inner">
+    <span class="states-label">Now Serving</span>
+    <div class="states-list">
+      <span class="state-pill">Delaware</span>
+      <span class="state-pill">Indiana</span>
+      <span class="state-pill">Massachusetts</span>
+      <span class="state-pill">Michigan</span>
+      <span class="state-pill">New Jersey</span>
+      <span class="state-pill">Ohio</span>
+      <span class="state-pill">Pennsylvania</span>
+      <span class="state-pill">Rhode Island</span>
+      <span class="state-pill">Virginia</span>
+      <span class="state-pill">Washington D.C.</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     WHY NORDIC
+══════════════════════════════════════════════════════════ -->
+<section id="why">
+  <div class="aurora-layer">
+    <div class="blob blob-1" style="opacity:0.3;top:auto;bottom:-200px;right:-150px;"></div>
+    <div class="blob blob-3" style="opacity:0.2;top:10%;left:60%;"></div>
+  </div>
+
+  <div class="why-inner">
+    <!-- Left -->
+    <div>
+      <p class="section-label">Why Nordic</p>
+      <h2 class="why-h2">Direct supply. <em class="iridescent">Seamless transition.</em></h2>
+      <p class="why-body">
+        Deregulated energy markets give you the power to choose your supplier — meaning you keep the same utility company but switch to a supplier available in your area. Nordic Energy is a licensed Competitive Retail Energy Service provider. We coordinate with your utility to ensure a seamless transition with no downtime or service interruption.
+      </p>
+      <div class="disclaimer">
+        Nordic Energy does not guarantee savings and does not promise that its rates will be lower than your current price. A direct price comparison with your current utility rate must occur to determine whether switching to Nordic is beneficial for you.
+      </div>
+      <a href="#hero" class="btn-primary">View Current Rates</a>
+    </div>
+
+    <!-- Right — stat cards -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-number">10</div>
+        <div class="stat-label">States Served</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">2 min</div>
+        <div class="stat-label">To view current rates</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">1</div>
+        <div class="stat-label">Speak with a Specialist</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">0</div>
+        <div class="stat-label">Service Interruptions</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     OUR ADVANTAGES
+══════════════════════════════════════════════════════════ -->
+<section id="advantages">
+  <div class="aurora-layer">
+    <div class="blob blob-2" style="opacity:0.25;bottom:-100px;left:-100px;"></div>
+  </div>
+
+  <div class="advantages-inner">
+    <div class="advantages-header">
+      <p class="section-label">Our Advantages</p>
+      <h2 class="advantages-h2">Manage your energy <em class="iridescent">on your terms.</em></h2>
+    </div>
+
+    <div class="advantages-grid">
+
+      <!-- 1 — Terms & Transparency -->
+      <div class="adv-card">
+        <div class="adv-icon">
+          <!-- Lightbulb -->
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M11 2a6 6 0 0 1 4.243 10.243C14.09 13.396 13.5 14.5 13.5 16H8.5c0-1.5-.59-2.604-1.743-3.757A6 6 0 0 1 11 2Z" stroke="#00E5B4" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M8.5 16v1a2.5 2.5 0 0 0 5 0v-1" stroke="#00E5B4" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="11" y1="2" x2="11" y2="0.5" stroke="#00E5B4" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="17.5" y1="4.5" x2="18.6" y2="3.4" stroke="#00E5B4" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="4.5" y1="4.5" x2="3.4" y2="3.4" stroke="#00E5B4" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h3 class="adv-title">Terms &amp; Transparency</h3>
+        <p class="adv-body">All fees, rates, and plan terms disclosed upfront before enrollment. Standardized billing through your existing utility. No confusing jargon.</p>
+      </div>
+
+      <!-- 3 — Zero Interruptions -->
+      <div class="adv-card">
+        <div class="adv-icon">
+          <!-- Lightning bolt -->
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="13,2 4,13 11,13 9,20 18,9 11,9" stroke="#00E5B4" stroke-width="1.5" stroke-linejoin="round" fill="none"/>
+          </svg>
+        </div>
+        <h3 class="adv-title">Reliability</h3>
+        <p class="adv-body">Same utility delivery, same lines, same infrastructure. Only the supply source changes — zero outages, zero service disruption during transition.</p>
+      </div>
+
+      <!-- 4 — Nordic Reward Points -->
+      <div class="adv-card">
+        <div class="adv-icon">
+          <!-- Star -->
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="11,2 13.5,8.5 20.5,8.5 14.9,12.9 17.1,19.5 11,15.3 4.9,19.5 7.1,12.9 1.5,8.5 8.5,8.5" stroke="#A855F7" stroke-width="1.5" stroke-linejoin="round" fill="none"/>
+          </svg>
+        </div>
+        <h3 class="adv-title">Nordic Reward Points</h3>
+        <p class="adv-body">Earn points included with every plan. Redeem for dining, shopping, travel, movies, and groceries — rewards credited to your account monthly.</p>
+      </div>
+
+      <!-- 5 — Real Agent Support -->
+      <div class="adv-card">
+        <div class="adv-icon">
+          <!-- Headset -->
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 12V10a7 7 0 0 1 14 0v2" stroke="#00E5B4" stroke-width="1.5" stroke-linecap="round"/>
+            <rect x="2" y="12" width="4" height="5" rx="2" stroke="#00E5B4" stroke-width="1.5"/>
+            <rect x="16" y="12" width="4" height="5" rx="2" stroke="#00E5B4" stroke-width="1.5"/>
+            <path d="M20 17v1a3 3 0 0 1-3 3h-3" stroke="#00E5B4" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="14" cy="21" r="1" fill="#00E5B4"/>
+          </svg>
+        </div>
+        <h3 class="adv-title">Direct Support</h3>
+        <p class="adv-body">Dedicated Energy Specialists. Speak with a professional to understand the regulatory environment and your supply options. Streamlined enrollment from start to finish.</p>
+      </div>
+
+
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     BOTTOM CTA
+══════════════════════════════════════════════════════════ -->
+<section id="cta-bottom">
+  <div class="aurora-layer">
+    <div class="blob blob-1" style="opacity:0.35;top:50%;left:50%;transform:translate(-50%,-50%);right:auto;width:700px;height:600px;"></div>
+  </div>
+  <div class="cta-inner">
+    <p class="section-label">Ready to Switch?</p>
+    <h2 class="cta-h2">Your energy. <em class="iridescent">Your choice.</em></h2>
+    <p class="cta-body">View current market rates in under 2 minutes. No obligation to enroll. A dedicated Energy Specialist walks you through every step.</p>
+    <a href="#hero" class="btn-primary">View Current Rates</a>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     FOOTER
+══════════════════════════════════════════════════════════ -->
+<div class="mobile-form-section" id="mobile-form"></div>
+<script>
+(function(){
+  if(window.innerWidth<=768){
+    var src=document.querySelector('.form-card');
+    if(src){
+      var clone=src.cloneNode(true);
+      clone.style.display='block';
+      document.getElementById('mobile-form').appendChild(clone);
+    }
+    document.querySelectorAll('.btn-primary[href="#hero"]').forEach(function(a){
+      a.setAttribute('href','#mobile-form');
+    });
+  }
+})();
+</script>
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div>
+        <div class="logo">Nordic <span>Energy</span></div>
+        <div class="footer-tagline">Residential &amp; Commercial Energy Plans · 10 States</div>
+      </div>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms &amp; Conditions</a>
+        <a href="#">TCPA Policy</a>
+      </nav>
+    </div>
+
+    <div class="footer-legal">
+      Nordic Energy is an independent retail energy supplier. Energy service is provided by your local utility company and is not affected by your choice of retail energy supplier. Service availability varies by location. Not all customers will qualify for all plans. Nordic Energy does not guarantee savings and does not promise that its rates will be lower than your current utility's price to compare. A direct comparison between your current rate and the offered rate must be made to determine the financial impact of switching. All prices, terms, and conditions are disclosed prior to enrollment. By contacting or submitting information to Nordic Energy, you authorize Nordic Energy and its authorized representatives to contact you via telephone (including mobile phone), email, or SMS regarding energy services. Calls may be recorded for quality assurance. Message and data rates may apply. You may opt out at any time. Nordic Energy complies with all applicable federal and state telemarketing and consumer protection laws.
+    </div>
+
+    <div class="footer-bottom">
+      <span>© 2026 Nordic Energy. All rights reserved.</span>
+      <span>Mon–Fri 8am–8pm · Sat 9am–7pm · <a href="tel:XXXXXXXXXX" style="color:inherit;text-decoration:none;">(XXX) XXX-XXXX</a></span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
